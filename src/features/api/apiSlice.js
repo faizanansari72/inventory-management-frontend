@@ -6,8 +6,21 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 //   3. Local dev fallback
 const runtimeUrl =
   typeof window !== "undefined" && window.ENV && window.ENV.VITE_API_URL;
-const API_BASE_URL =
+const rawBaseUrl =
   runtimeUrl || import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+// Normalize the configured URL so a protocol-less value (e.g.
+// "my-backend.up.railway.app") isn't treated as a relative path by the browser.
+const normalizeBaseUrl = (url) => {
+  let u = String(url).trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) {
+    // Assume HTTPS unless it's an explicit localhost/127.0.0.1 dev address.
+    u = (/^(localhost|127\.0\.0\.1)/.test(u) ? "http://" : "https://") + u;
+  }
+  return u;
+};
+
+const API_BASE_URL = normalizeBaseUrl(rawBaseUrl);
 
 export const apiSlice = createApi({
   reducerPath: "api",
